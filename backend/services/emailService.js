@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 
 const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
@@ -18,21 +19,37 @@ function buildOtpHtml(code, recipientName) {
   `.trim();
 }
 
-export async function sendRegisterOtpEmail({ to, name, code }) {
-  const apiKey = (process.env.BREVO_API_KEY || '').trim();
-  const senderEmail = (process.env.BREVO_SENDER_EMAIL || '').trim();
-  const senderName = (process.env.BREVO_SENDER_NAME || 'Kết Nối Sinh Viên').trim();
+async function sendViaGmail({ to, name, code, gmailUser, gmailAppPassword, senderName }) {
+  const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: {
+      user: gmailUser,
+      pass: gmailAppPassword.replace(/\s+/g, ''),
+    },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 10000,
+  });
 
-  if (!apiKey || !senderEmail) {
-    if (env.isProd) {
-      const err = new Error('Hệ thống chưa cấu hình dịch vụ gửi email OTP (BREVO_API_KEY / BREVO_SENDER_EMAIL).');
-      err.status = 503;
-      throw err;
-    }
-    console.log(`[email:dev] Mã OTP đăng ký cho ${to}: ${code} (hết hạn sau 5 phút)`);
-    return { delivered: false, devOtp: code };
+  try {
+    await transporter.sendMail({
+      from: `"${senderName}" <${gmailUser}>`,
+      to,
+      subject: `[Kết Nối Sinh Viên] Mã xác thực OTP: ${code}`,
+      text: `Mã OTP đăng ký Kết Nối Sinh Viên của bạn là: ${code}. Mã có hiệu lực trong 5 phút.`,
+      html: buildOtpHtml(code, name),
+    });
+    return { delivered: true, provider: 'gmail' };
+  } catch (err) {
+    const out = new Error(`Không gửi được email OTP qua Gmail: ${err.message}`);
+    out.status = 502;
+    throw out;
   }
+}
 
+async function sendViaBrevo({ to, name, code, apiKey, senderEmail, senderName }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
@@ -59,7 +76,7 @@ export async function sendRegisterOtpEmail({ to, name, code }) {
       err.status = 502;
       throw err;
     }
-    return { delivered: true };
+    return { delivered: true, provider: 'brevo' };
   } catch (err) {
     if (err.name === 'AbortError') {
       const timeoutErr = new Error('Gửi email OTP quá thời gian chờ, vui lòng thử lại.');
@@ -70,4 +87,36 @@ export async function sendRegisterOtpEmail({ to, name, code }) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function sendRegisterOtpEmail({ to, name, code }) {
+  const senderName = (process.env.BREVO_SENDER_NAME || 'Kết Nối Sinh Viên').trim();
+
+  if (process.env.SKIP_REAL_EMAIL === 'true') {
+    console.log(`[email:test] Mã OTP đăng ký cho ${to}: ${code}`);
+    return { delivered: false, devOtp: code };
+  }
+
+  // Ưu tiên 1: Gmail App Password (SMTP SSL cổng 465)
+  const gmailUser = (process.env.GMAIL_USER || '').trim();
+  const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || '').trim();
+  if (gmailUser && gmailAppPassword) {
+    return sendViaGmail({ to, name, code, gmailUser, gmailAppPassword, senderName });
+  }
+
+  // Ưu tiên 2: Brevo HTTPS API
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || '').trim();
+  if (apiKey && senderEmail) {
+    return sendViaBrevo({ to, name, code, apiKey, senderEmail, senderName });
+  }
+
+  // Chưa cấu hình dịch vụ gửi email
+  if (env.isProd) {
+    const err = new Error('Hệ thống chưa cấu hình dịch vụ gửi email OTP (GMAIL_USER/GMAIL_APP_PASSWORD hoặc BREVO_API_KEY).');
+    err.status = 503;
+    throw err;
+  }
+  console.log(`[email:dev] Mã OTP đăng ký cho ${to}: ${code} (hết hạn sau 5 phút)`);
+  return { delivered: false, devOtp: code };
 }

@@ -29,6 +29,7 @@ async function api(path, { method = 'GET', body, cookie = '', isForm = false } =
 }
 
 before(async () => {
+  process.env.SKIP_REAL_EMAIL = 'true';
   await connectDB({ ephemeral: true });
   await ensureSeed();
   const app = createApp();
