@@ -238,4 +238,146 @@ describe('API Kết Nối Sinh Viên', () => {
       if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
     }
   });
+
+  it('Ràng buộc thời gian (đăng trước 15p, tốc độ <= 40 km/h) & chặn điểm đón lệch > 2 km', async () => {
+    // 1. Đăng tin cách hiện tại chỉ 5 phút -> chặn 400
+    const soon = new Date(Date.now() + 5 * 60 * 1000);
+    const vnSoon = new Date(soon.getTime() + 7 * 3600e3);
+    const fdSoon = new FormData();
+    fdSoon.append('type', 'ride');
+    fdSoon.append('from', 'Tháp Đôi');
+    fdSoon.append('to', 'Cổng chính · ĐH Quy Nhơn');
+    fdSoon.append('date', vnSoon.toISOString().slice(0, 10));
+    fdSoon.append('time', vnSoon.toISOString().slice(11, 16));
+    fdSoon.append('vehicle', 'Honda Vision');
+    fdSoon.append('cost', '10000');
+    const rSoon = await api('/posts', { method: 'POST', body: fdSoon, isForm: true, cookie: driverCookie });
+    assert.equal(rSoon.status, 400);
+
+    // 2. Giờ cần có mặt không đủ thời gian chạy xe ở tốc độ <= 40 km/h -> chặn 400
+    const fdTight = new FormData();
+    fdTight.append('type', 'ride');
+    fdTight.append('from', 'Phú Tài');
+    fdTight.append('to', 'Cổng chính · ĐH Quy Nhơn');
+    fdTight.append('date', vnDate(3));
+    fdTight.append('time', '07:00');
+    fdTight.append('targetArrivalTime', '07:03');
+    fdTight.append('distanceMeters', '5000');
+    fdTight.append('durationSeconds', '570');
+    fdTight.append('vehicle', 'Honda Vision');
+    fdTight.append('cost', '10000');
+    const rTight = await api('/posts', { method: 'POST', body: fdTight, isForm: true, cookie: driverCookie });
+    assert.equal(rTight.status, 400);
+
+    // 3. Gửi đề nghị có điểm đón lệch tuyến > 2000m (không thuận đường) -> chặn 400
+    const rOff = await api('/requests', {
+      method: 'POST',
+      body: {
+        postId: createdPostId,
+        message: 'Đón mình ở Phú Tài nhé',
+        pickupPoint: { latitude: 13.765, longitude: 109.18 },
+        pickupAddress: 'Ngã ba Phú Tài, Quy Nhơn',
+        detourMeters: 3500,
+      },
+      cookie: passengerCookie,
+    });
+    assert.equal(rOff.status, 400);
+  });
+
+  it('Báo đến trễ, xác nhận đồng ý chờ & hủy do không đến điểm đón bắt buộc ảnh minh chứng .webp', async () => {
+    // Sinh viên thứ hai (ha@sv.edu.vn) gửi đề nghị vào tin đã tự mở lại sau khi hành khách trước hủy
+    const loginHa = await api('/auth/login', { method: 'POST', body: { email: 'ha@sv.edu.vn', password: '123456' } });
+    assert.equal(loginHa.status, 200);
+    const haCookie = loginHa.cookie;
+
+    const req2 = await api('/requests', {
+      method: 'POST',
+      body: {
+        postId: createdPostId,
+        message: 'Mình chờ sẵn ở điểm đón',
+        pickupPoint: { latitude: 13.765, longitude: 109.215 },
+        pickupAddress: 'Ngã tư Ngô Mây, Quy Nhơn',
+        detourMeters: 250,
+        leg1DistanceMeters: 1500,
+        leg1DurationSeconds: 260,
+        leg2DistanceMeters: 2200,
+        leg2DurationSeconds: 320,
+      },
+      cookie: haCookie,
+    });
+    assert.equal(req2.status, 201);
+
+    const acc2 = await api(`/requests/${req2.data.request._id}/accept`, { method: 'POST', cookie: driverCookie });
+    assert.equal(acc2.status, 200);
+    const tripId = acc2.data.trip._id;
+
+    // Tài xế báo trễ 10 phút
+    const lateRes = await api(`/trips/${tripId}/late`, {
+      method: 'POST',
+      body: { minutes: 10, note: 'Kẹt đèn đỏ ngã tư' },
+      cookie: driverCookie,
+    });
+    assert.equal(lateRes.status, 200);
+    assert.equal(lateRes.data.trip.lateNotice.status, 'pending');
+
+    // Hành khách xác nhận đồng ý chờ
+    const respLate = await api(`/trips/${tripId}/late/respond`, {
+      method: 'POST',
+      body: { decision: 'accepted' },
+      cookie: haCookie,
+    });
+    assert.equal(respLate.status, 200);
+    assert.equal(respLate.data.trip.lateNotice.status, 'accepted');
+
+    // Hủy do không đến điểm đón (no_show) mà KHÔNG gửi ảnh minh chứng -> chặn 400
+    const noPhoto = await api(`/trips/${tripId}/cancel`, {
+      method: 'POST',
+      body: { cancelType: 'no_show', reason: 'Đã đến điểm đón nhưng không thấy đối phương' },
+      cookie: driverCookie,
+    });
+    assert.equal(noPhoto.status, 400);
+
+    // Hủy no_show CÓ ảnh minh chứng -> thành công 200 và lưu file .webp
+    const proofPng = await sharp({
+      create: { width: 80, height: 80, channels: 3, background: { r: 20, g: 98, b: 74 } },
+    })
+      .png()
+      .toBuffer();
+    const fdProof = new FormData();
+    fdProof.append('cancelType', 'no_show');
+    fdProof.append('reason', 'Đã chờ quá 10 phút tại điểm đón nhưng không thấy bạn ra');
+    fdProof.append('proof', new Blob([proofPng], { type: 'image/png' }), 'proof.png');
+    const okProof = await api(`/trips/${tripId}/cancel`, {
+      method: 'POST',
+      body: fdProof,
+      isForm: true,
+      cookie: driverCookie,
+    });
+    assert.equal(okProof.status, 200);
+    assert.equal(okProof.data.trip.cancelType, 'no_show');
+    assert.match(okProof.data.trip.cancelProofImage, /^\/uploads\/proofs\/.+\.webp$/);
+  });
+
+  it('Báo cáo vi phạm -> Admin gửi nhắc nhở -> sinh viên nhận cảnh báo qua API /users/me/warnings', async () => {
+    const meDriver = await api('/auth/me', { cookie: driverCookie });
+    const driverId = meDriver.data.user._id;
+
+    const rep = await api('/reports', {
+      method: 'POST',
+      body: { targetUserId: driverId, reason: 'no_show', details: 'Hẹn nhưng không đến đúng giờ' },
+      cookie: passengerCookie,
+    });
+    assert.equal(rep.status, 201);
+
+    const resolve = await api(`/admin/reports/${rep.data.report._id}/resolve`, {
+      method: 'POST',
+      body: { action: 'warn', note: 'Vui lòng tuân thủ giờ hẹn đi chung' },
+      cookie: adminCookie,
+    });
+    assert.equal(resolve.status, 200);
+
+    const warns = await api('/users/me/warnings', { cookie: driverCookie });
+    assert.equal(warns.status, 200);
+    assert.ok(warns.data.warnings.some((w) => w.adminNote.includes('tuân thủ giờ hẹn')));
+  });
 });
