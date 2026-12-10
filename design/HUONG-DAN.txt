@@ -1,0 +1,70 @@
+KẾT NỐI SINH VIÊN — BẢN THIẾT KẾ GIAO DIỆN
+
+Tên website đang dùng tạm. Tất cả người dùng, số liệu, địa điểm và tin nhắn là dữ liệu minh họa.
+
+XEM THỬ
+Mở design/index.html bằng trình duyệt. Không cần cài Node.js hay MongoDB.
+Có thể bấm qua: tìm người đi cùng, chi tiết tin, đăng tin, lịch, đề nghị, tin nhắn, hồ sơ, đăng nhập và admin.
+Thao tác trong prototype không gửi dữ liệu lên máy chủ. Không nhập mật khẩu thật.
+
+ĐƯA VÀO FIGMA
+1. Mở một Design file trong Figma.
+2. Kéo ket-noi-sinh-vien-figma.svg vào canvas để nhập toàn bộ bộ màn hình.
+3. Hoặc kéo từng file trong thư mục figma-screens nếu chỉ cần một màn hình.
+4. Các màn hình được nhóm và đặt tên. SVG chứa văn bản, hình khối và màu sắc riêng để tiếp tục chỉnh sửa.
+5. Nếu cần prototype native: tạo Frame cho từng nhóm màn hình; nối các nút trong tab Prototype.
+Liên kết bấm trong bản xem thử HTML không tự chuyển thành liên kết Prototype trong Figma.
+Đây là bộ SVG có thể nhập vào Figma; chưa có file thiết kế được tạo trong tài khoản Figma của bạn.
+
+BỘ MÀN HÌNH
+01. Tìm người đi chung — Desktop 1440 × 1190
+02. Chi tiết tin và gửi đề nghị — Desktop 1440 × 1040
+03. Đăng tin có xe hoặc nhu cầu — Desktop 1440 × 1120
+04. Lịch và đề nghị đi chung — Desktop 1440 × 1040
+05. Tin nhắn — Desktop 1440 × 1040
+06. Hồ sơ và đánh giá — Desktop 1440 × 1040
+07. Đăng nhập và đăng ký — Desktop 1440 × 1040
+08. Dashboard quản trị — Desktop 1440 × 1040
+09. Tìm người đi chung — Mobile 390 × 1100
+Đăng ký, nhu cầu đi chung, xử lý báo cáo và các hộp thoại có thể xem bằng tương tác trong bản xem thử.
+
+PHÂN TÍCH NGHIỆP VỤ
+Khách: xem tin, lọc tuyến đường/ngày; đăng nhập để đăng tin, gửi đề nghị và nhắn tin.
+Sinh viên: một tài khoản có thể có xe hoặc cần đi chung ở những lần khác nhau.
+Admin: thống kê, kiểm duyệt tin, quản lý tài khoản và xử lý báo cáo.
+
+Luồng tìm xe:
+Tìm và xem tin → Gửi đề nghị → Chờ phản hồi → Người có xe chấp nhận → Tạo lịch đã xác nhận → Đi chung → Hoàn tất → Đánh giá.
+
+Luồng chủ động của người có xe:
+Xem nhu cầu → Chọn tin có xe của mình → Gửi lời mời → Người cần đi chung chấp nhận → Tạo lịch.
+
+Quy tắc:
+- Mỗi tin xe máy chỉ nhận thêm một sinh viên.
+- Chấp nhận đề nghị/lời mời tạo lịch và chuyển tin sang đủ người.
+- Chỉ rút đề nghị khi còn chờ phản hồi.
+- Hủy lịch cần lý do và thông báo cho người còn lại.
+- Chỉ đánh giá sau khi lịch đi đã hoàn tất.
+- Tin công khai chỉ chứa khu vực đón; thông tin liên hệ và điểm hẹn cụ thể giới hạn cho người đã xác nhận.
+- Chia sẻ chi phí có thể bằng 0; phải thống nhất trước khi chấp nhận.
+- Backend sau này phải kiểm tra lại quyền, đầu vào, chi phí, số chỗ và trạng thái; prototype chỉ minh họa hành vi.
+
+DỮ LIỆU DỰ KIẾN
+User: họ tên, email trường, mật khẩu băm, vai trò, xác minh, khoa, năm học, ảnh, trạng thái.
+Post: người đăng, loại tin có xe/cần đi, khu vực xuất phát, điểm đến, ngày giờ, xe, chi phí, ghi chú, trạng thái kiểm duyệt và chỗ trống.
+JoinRequest: tin liên quan, người gửi, người nhận, loại đề nghị/lời mời, lời nhắn, trạng thái chờ/chấp nhận/từ chối/rút.
+Trip: tin gốc, người có xe, người đi cùng, giờ đã thống nhất, điểm hẹn riêng tư, chi phí đã thống nhất, trạng thái, lý do hủy.
+Conversation, Message: người tham gia, lịch hoặc đề nghị liên quan, nội dung, thời gian, trạng thái đọc.
+Review: lịch đã hoàn tất, người đánh giá, người được đánh giá, số sao, nhận xét.
+Report: người báo cáo, đối tượng báo cáo, lý do, trạng thái, kết quả xử lý của admin.
+
+ĐỊNH HƯỚNG TRIỂN KHAI SAU KHI CHỐT GIAO DIỆN
+Frontend: React, Vite, JavaScript, CSS; fetch; Context; tách hook khi phù hợp.
+Backend: Node.js, Express; MongoDB, Mongoose; cookie phiên HttpOnly; scrypt; Multer, Sharp.
+Tài khoản, phân quyền, upload, cookie và database chưa được triển khai trong giai đoạn thiết kế này.
+Không tích hợp bản đồ, AI hoặc thanh toán ở bản thiết kế đầu tiên.
+
+TẠO LẠI BỘ SVG
+Chạy từ thư mục dự án: python design/build_design.py
+Nguồn xem thử: design/preview.html
+Đặc tả ngắn và token màu: design/brief.json

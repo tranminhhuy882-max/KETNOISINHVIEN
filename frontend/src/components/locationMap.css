@@ -1,0 +1,350 @@
+.delivery-map {
+  margin-block: 14px;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.delivery-map-target-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.delivery-map-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--kn-line, #d1d5db);
+  background: var(--kn-white, #ffffff);
+  color: var(--kn-ink, #182e27);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.delivery-map-target small {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--kn-green, #14624a);
+}
+
+.delivery-map-target.active.start {
+  border-color: var(--kn-green, #14624a);
+  background: var(--kn-soft, #edf6f0);
+}
+
+.delivery-map-target.active.end {
+  border-color: #bc3e39;
+  background: #fff4f4;
+}
+
+.start-pin-dot,
+.end-pin-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.start-pin-dot {
+  background: #14624a;
+}
+
+.end-pin-dot {
+  background: #bc3e39;
+}
+
+.delivery-map-canvas {
+  height: 360px;
+  width: 100%;
+  border: 1px solid var(--kn-line, #d1d5db);
+  border-radius: 12px;
+  z-index: 0;
+  isolation: isolate;
+  background: #e7eceb;
+  font-family: inherit;
+}
+
+.delivery-map-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--kn-muted, #62716a);
+}
+
+.delivery-map-search-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.delivery-map-search-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--kn-line, #d1d5db);
+  border-radius: 9px;
+  font-size: 14px;
+  background: var(--kn-white, #ffffff);
+  color: var(--kn-ink, #182e27);
+}
+
+.delivery-map-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--kn-line, #9ca3af);
+  border-radius: 9px;
+  background: var(--kn-white, #ffffff);
+  color: var(--kn-ink, #182e27);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.delivery-map-btn:hover:not(:disabled) {
+  background: var(--kn-soft, #edf6f0);
+  border-color: var(--kn-green, #14624a);
+}
+
+.delivery-map-results {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--kn-line, #d1d5db);
+  border-radius: 10px;
+  background: var(--kn-white, #ffffff);
+}
+
+.delivery-map-results li + li {
+  border-top: 1px solid var(--kn-line, #e5e7eb);
+}
+
+.delivery-map-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 0;
+  color: var(--kn-ink, #182e27);
+  background: transparent;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.delivery-map-results button:hover,
+.delivery-map-results button:focus-visible {
+  background: var(--kn-soft, #edf6f0);
+}
+
+.delivery-map-results strong {
+  display: block;
+  font-size: 13px;
+}
+
+.delivery-map-results span {
+  display: block;
+  font-size: 11px;
+  color: var(--kn-muted, #6b7280);
+  margin-top: 4px;
+}
+
+.delivery-map-pin {
+  background: transparent;
+  border: 0;
+}
+
+.delivery-map-pin span {
+  display: block;
+  width: 28px;
+  height: 28px;
+  transform: translateY(3px) rotate(-45deg);
+  border-radius: 50% 50% 50% 0;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  background: #bc3e39;
+}
+
+.delivery-map-pin-start span {
+  background: #14624a;
+}
+
+.delivery-map-pin-end span {
+  background: #bc3e39;
+}
+
+.delivery-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 11.5px;
+  margin-top: 10px;
+  color: var(--kn-muted, #6b7280);
+}
+
+.delivery-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.delivery-map-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+}
+
+.start-key {
+  background: #14624a;
+  border-radius: 50%;
+}
+
+.end-key {
+  background: #bc3e39;
+  border-radius: 50%;
+}
+
+.origin-key {
+  background: #6c4ab5;
+  border-radius: 50%;
+}
+
+.route-key {
+  height: 4px !important;
+  background: #14624a;
+}
+
+.delivery-map-small {
+  font-size: 12.5px;
+  margin: 8px 0;
+}
+
+.delivery-map-muted {
+  color: var(--kn-muted, #6b7280);
+}
+
+.delivery-map-error {
+  color: var(--kn-red, #b91c1c);
+  font-size: 13px;
+  margin: 8px 0;
+}
+
+.delivery-map-position {
+  color: var(--kn-green, #14624a);
+  font-weight: 600;
+  margin-top: 10px;
+}
+
+.delivery-map-coordinates {
+  margin-top: 10px;
+}
+
+.delivery-map-coordinates summary {
+  color: var(--kn-green, #14624a);
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.delivery-map-canvas .leaflet-control-attribution {
+  font-size: 9px;
+  color: #333;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.delivery-map-canvas .leaflet-control-attribution a {
+  color: #14624a;
+}
+
+.delivery-map-canvas .leaflet-bar a {
+  color: #182e27;
+  background: #fff;
+}
+
+.delivery-map .text-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--kn-green, #14624a);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.delivery-map button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kn-route-summary {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--kn-white, #ffffff);
+  border: 1px solid var(--kn-line, #d1d5db);
+}
+
+.kn-route-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.kn-route-stats small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--kn-muted, #62716a);
+}
+
+.kn-route-stats strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 18px;
+  color: var(--kn-green, #14624a);
+}
+
+@media (max-width: 600px) {
+  .delivery-map-target-bar {
+    grid-template-columns: 1fr;
+  }
+  .delivery-map-canvas {
+    height: 300px;
+  }
+  .delivery-map-search-row input {
+    font-size: 16px;
+  }
+}
+
+.delivery-map-pin-pickup span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  transform: translateY(3px) rotate(-45deg);
+  border-radius: 50% 50% 50% 0;
+  border: 3px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  background: #f59e0b;
+  color: #111827;
+}
+
+.delivery-map-pin-pickup span b {
+  transform: rotate(45deg);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.pickup-key {
+  background: #f59e0b;
+  border-radius: 50%;
+}

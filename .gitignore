@@ -1,0 +1,28 @@
+# Biến môi trường & khóa API bí mật (TUYỆT ĐỐI KHÔNG đưa lên GitHub)
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Thư viện & bản build
+node_modules/
+frontend/dist/
+
+# Dữ liệu MongoDB cục bộ & ảnh người dùng tải lên
+backend/data/
+backend/uploads/avatars/
+backend/uploads/posts/
+backend/uploads/proofs/
+
+# Cấu hình công cụ AI / IDE cục bộ
+.agent/
+.agents/
+.codex/
+.gemini/
+.impeccable/
+.vscode/
+
+# File log & tạm
+*.log
+.DS_Store
+Thumbs.db

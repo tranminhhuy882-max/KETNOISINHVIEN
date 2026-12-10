@@ -1,0 +1,16 @@
+{
+  "name": "Kết Nối Sinh Viên",
+  "stage": "Bản thiết kế giao diện và prototype, chưa kết nối backend",
+  "assumptions": ["Sinh viên cùng một trường", "Mỗi xe máy có một người có xe và một người đi cùng", "Địa điểm và người dùng trong bản thiết kế là dữ liệu minh họa"],
+  "roles": {
+    "guest": "Xem tin công khai, tìm và lọc; đăng nhập trước khi gửi đề nghị hoặc xem thông tin liên hệ",
+    "student": "Một tài khoản có thể đăng tin có xe hoặc nhu cầu đi chung; gửi, nhận và xử lý đề nghị; quản lý lịch, tin nhắn, hồ sơ, đánh giá, báo cáo",
+    "admin": "Xem thống kê, kiểm duyệt tin, quản lý tài khoản, xử lý báo cáo"
+  },
+  "screens": ["Tìm người đi chung", "Chi tiết tin và gửi đề nghị", "Đăng tin có xe / nhu cầu", "Lịch và đề nghị", "Tin nhắn", "Hồ sơ và đánh giá", "Đăng nhập / đăng ký", "Dashboard quản trị", "Tìm chuyến trên điện thoại"],
+  "flow": ["Tìm tin phù hợp", "Xem chi tiết", "Gửi đề nghị", "Chờ phản hồi", "Chấp nhận đề nghị", "Xác nhận lịch", "Hoàn tất", "Đánh giá"],
+  "businessRules": ["Chỉ nhận một người đi cùng cho mỗi tin xe máy", "Chấp nhận đề nghị tạo lịch đã xác nhận và đóng chỗ trống", "Đề nghị đang chờ mới được rút", "Hủy lịch báo cho bên còn lại", "Chỉ đánh giá sau khi hoàn tất", "Không công khai điểm đón cụ thể và liên hệ của người dùng", "Khoản chia sẻ chi phí phải được thống nhất trước khi gửi đề nghị"],
+  "entities": ["User", "Post", "JoinRequest", "Trip", "Conversation", "Message", "Review", "Report"],
+  "futureImplementation": "React + Vite + JavaScript + CSS; Node.js + Express; MongoDB + Mongoose; fetch; HttpOnly session cookie + scrypt; Multer + Sharp; React Context",
+  "tokens": { "primary": "#17684D", "accent": "#DDF07A", "background": "#F5F7F8", "text": "#182E27", "radius": 18 }
+}
