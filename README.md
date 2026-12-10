@@ -74,12 +74,3 @@ Yêu cầu: **Node.js ≥ 20**.
    ```bash
    npm test
    ```
-
-## Tài khoản mẫu (tạo tự động khi DB trống)
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Quản trị viên | `admin@knsv.edu.vn` | `admin123` |
-| Sinh viên (có xe) | `nam@sv.edu.vn` | `123456` |
-| Sinh viên (có xe) | `ha@sv.edu.vn` | `123456` |
-| Sinh viên (đi chung) | `anh@sv.edu.vn` | `123456` |
-| Sinh viên (đi chung) | `linh@sv.edu.vn` | `123456` |
