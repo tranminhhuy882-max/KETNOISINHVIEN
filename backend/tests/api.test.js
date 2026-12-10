@@ -74,6 +74,33 @@ describe('API Kết Nối Sinh Viên', () => {
     adminCookie = r3.cookie;
   });
 
+  it('Đăng ký tài khoản mới yêu cầu xác thực OTP 6 chữ số qua email', async () => {
+    const newAcc = {
+      name: 'Nguyễn Văn OTP',
+      email: 'otp.test@gmail.com',
+      password: 'Password123',
+      faculty: 'Công nghệ thông tin',
+      year: 'Năm 3',
+    };
+    const rNoOtp = await api('/auth/register', { method: 'POST', body: newAcc });
+    assert.equal(rNoOtp.status, 400);
+
+    const rSend = await api('/auth/register/send-otp', { method: 'POST', body: newAcc });
+    assert.equal(rSend.status, 200);
+    assert.match(rSend.data.devOtp, /^\d{6}$/);
+
+    const rCooldown = await api('/auth/register/send-otp', { method: 'POST', body: newAcc });
+    assert.equal(rCooldown.status, 429);
+
+    const rWrong = await api('/auth/register', { method: 'POST', body: { ...newAcc, otp: '000000' } });
+    assert.equal(rWrong.status, 400);
+
+    const rOk = await api('/auth/register', { method: 'POST', body: { ...newAcc, otp: rSend.data.devOtp } });
+    assert.equal(rOk.status, 201);
+    assert.equal(rOk.data.user.email, 'otp.test@gmail.com');
+    assert.match(rOk.cookie, /^knsv_sid=/);
+  });
+
   it('Upload avatar qua Multer + Sharp trả về file .webp', async () => {
     const png = await sharp({
       create: { width: 64, height: 64, channels: 3, background: { r: 23, g: 104, b: 77 } },

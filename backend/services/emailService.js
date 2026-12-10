@@ -1,0 +1,73 @@
+import { env } from '../config/env.js';
+
+const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
+
+function buildOtpHtml(code, recipientName) {
+  const greeting = recipientName ? `Xin chào <strong>${recipientName}</strong>,` : 'Xin chào bạn,';
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #163024; background: #f8fbf9; border-radius: 12px; border: 1px solid #d7e5dd;">
+      <h2 style="margin: 0 0 12px; color: #13533d;">Kết Nối Sinh Viên — Xác thực đăng ký</h2>
+      <p style="margin: 0 0 14px; line-height: 1.6;">${greeting}</p>
+      <p style="margin: 0 0 16px; line-height: 1.6;">Mã xác thực OTP để hoàn tất đăng ký tài khoản của bạn là:</p>
+      <div style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center; padding: 16px; background: #ffffff; border: 1px dashed #13533d; border-radius: 10px; color: #13533d; margin-bottom: 16px;">
+        ${code}
+      </div>
+      <p style="margin: 0 0 8px; font-size: 13px; color: #4c6458;">Mã có hiệu lực trong <strong>5 phút</strong>. Tuyệt đối không chia sẻ mã này cho người khác.</p>
+      <p style="margin: 0; font-size: 12px; color: #6d8277;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.</p>
+    </div>
+  `.trim();
+}
+
+export async function sendRegisterOtpEmail({ to, name, code }) {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || '').trim();
+  const senderName = (process.env.BREVO_SENDER_NAME || 'Kết Nối Sinh Viên').trim();
+
+  if (!apiKey || !senderEmail) {
+    if (env.isProd) {
+      const err = new Error('Hệ thống chưa cấu hình dịch vụ gửi email OTP (BREVO_API_KEY / BREVO_SENDER_EMAIL).');
+      err.status = 503;
+      throw err;
+    }
+    console.log(`[email:dev] Mã OTP đăng ký cho ${to}: ${code} (hết hạn sau 5 phút)`);
+    return { delivered: false, devOtp: code };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(BREVO_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'api-key': apiKey,
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: to, name: name || to }],
+        subject: `[Kết Nối Sinh Viên] Mã xác thực OTP: ${code}`,
+        htmlContent: buildOtpHtml(code, name),
+        textContent: `Mã OTP đăng ký Kết Nối Sinh Viên của bạn là: ${code}. Mã có hiệu lực trong 5 phút.`,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const detail = await res.json().catch(() => ({}));
+      const err = new Error(detail.message || `Không gửi được email OTP (mã lỗi ${res.status})`);
+      err.status = 502;
+      throw err;
+    }
+    return { delivered: true };
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const timeoutErr = new Error('Gửi email OTP quá thời gian chờ, vui lòng thử lại.');
+      timeoutErr.status = 504;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}

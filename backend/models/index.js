@@ -7,3 +7,4 @@ export { Conversation } from './Conversation.js';
 export { Message } from './Message.js';
 export { Review } from './Review.js';
 export { Report } from './Report.js';
+export { EmailOtp } from './EmailOtp.js';

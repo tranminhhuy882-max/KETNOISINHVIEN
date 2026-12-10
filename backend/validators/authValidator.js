@@ -1,7 +1,7 @@
 import { LIMITS } from '../../shared/constants.js';
 import { bad, isEmail, text } from '../services/common.js';
 
-export function validateRegister(body) {
+export function validateRegisterOtpRequest(body) {
   const b = body ?? {};
   const name = text(b.name, LIMITS.nameMax);
   const email = text(b.email, 120).toLowerCase();
@@ -16,6 +16,13 @@ export function validateRegister(body) {
     faculty: text(b.faculty, 100),
     year: text(b.year, 20),
   };
+}
+
+export function validateRegister(body) {
+  const base = validateRegisterOtpRequest(body);
+  const otp = text(body?.otp, 10).replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(otp)) throw bad('Vui lòng nhập đủ 6 chữ số mã xác thực OTP');
+  return { ...base, otp };
 }
 
 export function validateLogin(body) {
