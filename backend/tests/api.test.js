@@ -99,7 +99,65 @@ describe('API Kết Nối Sinh Viên', () => {
     const rOk = await api('/auth/register', { method: 'POST', body: { ...newAcc, otp: rSend.data.devOtp } });
     assert.equal(rOk.status, 201);
     assert.equal(rOk.data.user.email, 'otp.test@gmail.com');
+    assert.equal(rOk.data.user.canDemoSwitch, false);
     assert.match(rOk.cookie, /^knsv_sid=/);
+
+    // Sinh viên thường bị chặn dùng chức năng Đổi TK (chỉ Admin được phép)
+    const rStudentDemo = await api('/auth/demo-accounts', { cookie: rOk.cookie });
+    assert.equal(rStudentDemo.status, 403);
+
+    // Admin được dùng Đổi TK và vẫn giữ quyền khi đóng vai sinh viên
+    const rAdminDemo = await api('/auth/demo-accounts', { cookie: adminCookie });
+    assert.equal(rAdminDemo.status, 200);
+    assert.ok(rAdminDemo.data.accounts.length >= 2);
+    const rSwitch = await api('/auth/demo-switch', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { userId: rOk.data.user._id },
+    });
+    assert.equal(rSwitch.status, 200);
+    assert.equal(rSwitch.data.user.canDemoSwitch, true);
+    const rStillAllowed = await api('/auth/demo-accounts', { cookie: rSwitch.cookie });
+    assert.equal(rStillAllowed.status, 200);
+    // Đăng nhập lại adminCookie cho các ca kiểm thử phía sau
+    const rAdminRelogin = await api('/auth/login', {
+      method: 'POST',
+      body: { email: 'admin@knsv.edu.vn', password: 'admin123' },
+    });
+    adminCookie = rAdminRelogin.cookie;
+
+    // Luồng Quên mật khẩu gửi OTP -> đặt lại mật khẩu & tự đăng nhập
+    const rResetSend = await api('/auth/forgot-password/send-otp', {
+      method: 'POST',
+      body: { email: 'otp.test@gmail.com' },
+    });
+    assert.equal(rResetSend.status, 200);
+    assert.match(rResetSend.data.devOtp, /^\d{6}$/);
+
+    const rResetWrong = await api('/auth/forgot-password/reset', {
+      method: 'POST',
+      body: { email: 'otp.test@gmail.com', otp: '000000', newPassword: 'NewPassword99' },
+    });
+    assert.equal(rResetWrong.status, 400);
+
+    const rResetOk = await api('/auth/forgot-password/reset', {
+      method: 'POST',
+      body: { email: 'otp.test@gmail.com', otp: rResetSend.data.devOtp, newPassword: 'NewPassword99' },
+    });
+    assert.equal(rResetOk.status, 200);
+    assert.match(rResetOk.cookie, /^knsv_sid=/);
+
+    const rOldPass = await api('/auth/login', {
+      method: 'POST',
+      body: { email: 'otp.test@gmail.com', password: 'Password123' },
+    });
+    assert.equal(rOldPass.status, 401);
+
+    const rNewPass = await api('/auth/login', {
+      method: 'POST',
+      body: { email: 'otp.test@gmail.com', password: 'NewPassword99' },
+    });
+    assert.equal(rNewPass.status, 200);
   });
 
   it('Upload avatar qua Multer + Sharp trả về file .webp', async () => {

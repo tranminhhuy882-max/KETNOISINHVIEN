@@ -33,6 +33,21 @@ export function validateLogin(body) {
   return { email, password };
 }
 
+export function validateForgotPasswordRequest(body) {
+  const email = text(body?.email, 120).toLowerCase();
+  if (!isEmail(email)) throw bad('Vui lòng nhập địa chỉ email hợp lệ');
+  return { email };
+}
+
+export function validateResetPassword(body) {
+  const { email } = validateForgotPasswordRequest(body);
+  const otp = text(body?.otp, 10).replace(/\s+/g, '');
+  const newPassword = String(body?.newPassword ?? '');
+  if (!/^\d{6}$/.test(otp)) throw bad('Vui lòng nhập đủ 6 chữ số mã xác thực OTP');
+  if (newPassword.length < LIMITS.passwordMin) throw bad(`Mật khẩu mới tối thiểu ${LIMITS.passwordMin} ký tự`);
+  return { email, otp, newPassword };
+}
+
 export function validateProfile(body) {
   const b = body ?? {};
   const name = text(b.name, LIMITS.nameMax);

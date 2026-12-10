@@ -65,7 +65,7 @@ export function DemoAccountSwitcher() {
     }
   };
 
-  if (!user) return null;
+  if (!user || (!user.canDemoSwitch && user.role !== 'admin')) return null;
 
   return (
     <div className="kn-user-menu" ref={wrapRef}>

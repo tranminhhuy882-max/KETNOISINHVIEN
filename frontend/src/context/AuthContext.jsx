@@ -58,6 +58,13 @@ export function AuthProvider({ children }) {
     return u;
   };
 
+  const resetPassword = async (payload) => {
+    const { user: u } = await authService.resetPassword(payload);
+    setUser(u);
+    await refreshUnread(u);
+    return u;
+  };
+
   const logout = async () => {
     await authService.logout().catch(() => {});
     setUser(null);
@@ -82,6 +89,7 @@ export function AuthProvider({ children }) {
         refreshUnread: () => refreshUnread(user),
         login,
         register,
+        resetPassword,
         logout,
         switchAccount,
       }}
