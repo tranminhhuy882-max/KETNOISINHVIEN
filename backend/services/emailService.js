@@ -109,12 +109,58 @@ async function sendViaBrevo({ to, name, code, purpose, apiKey, senderEmail, send
   }
 }
 
+async function sendViaWebhook({ to, name, code, purpose, webhookUrl, webhookSecret, senderName }) {
+  const copy = copyForPurpose(purpose, code);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        secret: webhookSecret || 'knsv-otp-2026',
+        to,
+        name: name || to,
+        subject: copy.subject,
+        text: copy.text,
+        html: buildOtpHtml(code, name, purpose),
+        senderName,
+      }),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      const err = new Error(data.message || `Không gửi được email OTP qua Webhook (mã lỗi ${res.status})`);
+      err.status = 502;
+      throw err;
+    }
+    return { delivered: true, provider: 'webhook' };
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const timeoutErr = new Error('Gửi email OTP qua Webhook quá thời gian chờ, vui lòng thử lại.');
+      timeoutErr.status = 504;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function sendOtpEmail({ to, name, code, purpose = 'register' }) {
   const senderName = (process.env.BREVO_SENDER_NAME || 'Kết Nối Sinh Viên').trim();
 
   if (process.env.SKIP_REAL_EMAIL === 'true') {
     console.log(`[email:test] Mã OTP (${purpose}) cho ${to}: ${code}`);
     return { delivered: false, devOtp: code };
+  }
+
+  // Ưu tiên 1: Google Apps Script Webhook (HTTPS cổng 443, không bị Render Free chặn)
+  const webhookUrl = (process.env.MAIL_WEBHOOK_URL || '').trim();
+  const webhookSecret = (process.env.MAIL_WEBHOOK_SECRET || 'knsv-otp-2026').trim();
+  if (webhookUrl) {
+    return sendViaWebhook({ to, name, code, purpose, webhookUrl, webhookSecret, senderName });
   }
 
   const gmailUser = (process.env.GMAIL_USER || '').trim();
